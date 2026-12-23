@@ -76,9 +76,9 @@
         bgMusic.loop = true; bgMusic.volume = 1.0;
 
         const loader = new THREE.TextureLoader();
-        const photoFiles = ['./image1.jpeg', './image2.jpeg', './image3.jpeg', './image4.jpeg', './image5.jpeg'];
+        const photoFiles = Array.from({ length: 12 }, (_, i) => `./image${i + 1}.jpeg`);
         const photoTextures = [];
-        photoFiles.forEach((f, i) => photoTextures[i] = loader.load(f));
+        photoFiles.forEach((f, i) => photoTextures[i] = loader.load(f, () => fitPhoto(i)));
 
         // --- Vandiep ---
         function createCustomTexture(type) {
@@ -230,12 +230,22 @@
             return points;
         }
 
+        // Resize the frame to the photo's own aspect ratio so it is not stretched
+        function fitPhoto(i) {
+            const mesh = photoMeshes[i], img = photoTextures[i].image;
+            if (!mesh || !img) return;
+            const aspect = img.width / img.height;
+            const w = 8 * Math.min(1, aspect), h = 8 * Math.min(1, 1 / aspect);
+            mesh.geometry = new THREE.PlaneGeometry(w, h);
+            mesh.children[0].geometry = new THREE.PlaneGeometry(w + 0.6, h + 0.6);
+        }
+
         function createPhotos() {
             const geo = new THREE.PlaneGeometry(8, 8);
             const borderGeo = new THREE.PlaneGeometry(9, 9); 
             const borderMat = new THREE.MeshBasicMaterial({ color: 0xFFD700 }); 
 
-            for(let i=0; i<5; i++) {
+            for(let i=0; i<photoFiles.length; i++) {
                 const mat = new THREE.MeshBasicMaterial({ 
                     map: photoTextures[i], side: THREE.DoubleSide 
                 });
@@ -248,6 +258,7 @@
                 mesh.scale.set(0,0,0);
                 scene.add(mesh);
                 photoMeshes.push(mesh);
+                fitPhoto(i);
             }
         }
 
@@ -342,7 +353,7 @@
                 titleMesh.visible = false; starMesh.visible = false;
                 
                 const baseAngle = groupGold.rotation.y; 
-                const angleStep = (Math.PI * 2) / 5;
+                const angleStep = (Math.PI * 2) / photoFiles.length;
                 let bestIdx = 0; let maxZ = -999;
 
                 photoMeshes.forEach((mesh, i) => {
